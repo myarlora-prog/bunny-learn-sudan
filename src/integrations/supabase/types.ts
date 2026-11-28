@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      _bak_summary_test: {
+        Row: {
+          key_points: Json | null
+          lesson_id: string | null
+          summary: string | null
+        }
+        Insert: {
+          key_points?: Json | null
+          lesson_id?: string | null
+          summary?: string | null
+        }
+        Update: {
+          key_points?: Json | null
+          lesson_id?: string | null
+          summary?: string | null
+        }
+        Relationships: []
+      }
       ai_keys: {
         Row: {
           api_key: string
