@@ -120,6 +120,13 @@
       "when": 1795642480143,
       "tag": "0016_add_unlock_lessons_tour_step",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795898372404,
+      "tag": "0017_migration",
+      "breakpoints": true
     }
   ]
 }

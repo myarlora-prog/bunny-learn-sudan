@@ -22,6 +22,7 @@ import { PageHeader } from "@/components/app-shell";
 import { useRequireAdmin } from "@/lib/guards";
 import { AdminLessonAccess } from "@/components/admin-lesson-access";
 import { AdminExplanationEditor } from "@/components/admin-explanation-editor";
+import { AdminSummaryEditor } from "@/components/admin-summary-editor";
 import { AdminAiFormat } from "@/components/admin-ai-format";
 import { AdminAiKeys } from "@/components/admin-ai-keys";
 import { AdminSubjectExams } from "@/components/admin-subject-exams";
@@ -68,6 +69,7 @@ const SETTING_KEYS = [
 
 type SectionId =
   | "explanations"
+  | "summaries"
   | "exams"
   | "examManager"
   | "format"
@@ -89,6 +91,7 @@ type SectionId =
 
 const SECTIONS: { id: SectionId; label: string; desc: string; Icon: typeof BookOpen }[] = [
   { id: "explanations", label: "تعديل شرح الدروس", desc: "تحرير شرح الدروس الموجودة وحفظ النسخ السابقة", Icon: BookOpen },
+  { id: "summaries", label: "تنسيق نقاط الملخص", desc: "تنسيق كل نقطة من ملخص الدرس أو الوحدة أو المادة", Icon: BookOpen },
   { id: "format", label: "تنسيق الشروحات بالذكاء الاصطناعي", desc: "درس أو وحدة أو مادة كاملة مع المراجعة قبل الاعتماد", Icon: Sparkles },
   { id: "aikeys", label: "إدارة مفاتيح AI", desc: "إضافة واختبار وترتيب مفاتيح الذكاء الاصطناعي", Icon: Settings2 },
   { id: "exams", label: "إضافة اختبار للمادة", desc: "إنشاء ومراجعة وحفظ ونشر الاختبارات", Icon: FileCheck2 },
@@ -109,10 +112,11 @@ const SECTIONS: { id: SectionId; label: string; desc: string; Icon: typeof BookO
   { id: "settings", label: "الإعدادات", desc: "الطاقة، رابط واتساب، الإحالات", Icon: Settings2 },
 ];
 
-const HIERARCHICAL_SECTIONS = new Set<SectionId>(["explanations", "format", "exams", "curriculum"]);
+const HIERARCHICAL_SECTIONS = new Set<SectionId>(["explanations", "summaries", "format", "exams", "curriculum"]);
 
 function SectionBody({ id, onExit }: { id: SectionId; onExit: () => void }) {
   if (id === "explanations") return <AdminExplanationEditor onExit={onExit} />;
+  if (id === "summaries") return <AdminSummaryEditor onExit={onExit} />;
   if (id === "format") return <AdminAiFormat onExit={onExit} />;
   if (id === "aikeys") return <AdminAiKeys />;
   if (id === "exams") return <AdminSubjectExams onExit={onExit} />;

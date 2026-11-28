@@ -1335,6 +1335,10 @@ export type Database = {
         Args: { _explanation: string; _lesson_id: string }
         Returns: Json
       }
+      admin_save_lesson_points: {
+        Args: { _key_points: Json; _lesson_id: string; _summary: string }
+        Returns: Json
+      }
       admin_save_lesson_summary: {
         Args: { _lesson_id: string; _summary: string }
         Returns: Json
