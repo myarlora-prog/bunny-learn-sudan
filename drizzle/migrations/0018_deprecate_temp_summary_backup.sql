@@ -1,0 +1,1 @@
+COMMENT ON TABLE public._bak_summary_test IS 'DEPRECATED: temporary test backup, empty and unused';
