@@ -1,19 +1,18 @@
 # Nawabig scoped completion
 
-## Current request
-- [x] Review the existing owner-managed onboarding tour and preserve its working controls.
-- [x] Add the owner-editable unlock-lessons/WhatsApp tour step after the account step, linked to the real profile action.
-- [x] Replace the flashcard interaction sound with a quieter, non-overlapping study sound without changing card behavior.
-- [ ] Replace every existing app logo/icon/splash usage with the supplied official image, preserving its aspect ratio. Blocked: the uploaded document contains no logo image.
-- [x] Run focused tests and mobile browser checks for the implemented changes.
-- [x] Commit only the scoped changes and report PASS/FAIL/NOT TESTED clearly.
+## Current request — owner «إعادة سياق»
+- [ ] Trace the existing original-source storage, AI generation, and owner subject UI.
+- [ ] Add owner-only lesson/unit/subject recontextualization using saved original text only.
+- [ ] Validate complete explanation, summary, exactly 15 distinct flashcards, and exactly 15 valid four-option questions before replacement.
+- [ ] Preserve old content on failure, save backups/revisions, process lessons independently, and show real progress/results.
+- [ ] Keep summary-point formatting, ordering, titles, student data, and all out-of-scope content unchanged.
+- [ ] Add focused tests and verify typecheck/build and owner/student behavior.
+- [ ] Run live generation only on a user-approved test scope with the existing Gemini route; no Lovable AI or paid fallback.
+- [ ] Commit scoped changes and report PASS/FAIL/NOT TESTED.
 
-## Verification
-- PASS: owner edit, restore, disable/enable, reorder, save, and reload persistence for the new step.
-- PASS: isolated student tour text, real spotlight, mobile scrolling, saved Saudi WhatsApp number, and prepared inquiry.
-- PASS: real flashcard flip, quieter local sound at volume 0.18, and complete answer-face rendering.
-- NOT TESTED: new logo, app icon, splash, favicon, and PWA icon because no image was supplied.
-
-## Previously committed work — do not repeat
+## Previously completed — do not repeat
 - Owner smart breadcrumb: `2f402cf`, `ba300db`.
 - Legacy book-upload restoration: `b7cf5fb`.
+- Owner-managed onboarding tour and mobile student flow: `cdf624a`, `c102895`, `1a2f2d1`.
+- Official logo, referral wording, and welcome-screen logo clarity fixes completed afterward.
+- Summary-point editor tested on «الزراعة» and original content restored; temporary backup table emptied and deprecated.
