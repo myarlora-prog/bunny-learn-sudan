@@ -31,6 +31,8 @@ function ExamBuilder({ subjectId, subject }: { subjectId: string; subject: strin
   const [loaded, setLoaded] = useState(false);
   const [mode, setMode] = useState<"saved" | "text">("saved");
   const [manualCount, setManualCount] = useState("");
+  const [examScope, setExamScope] = useState<"subject" | "unit">("subject");
+  const [selectedUnitId, setSelectedUnitId] = useState("");
   const exams = useQuery({ queryKey: ["admin-exams", subjectId], queryFn: async () => {
     const { data, error } = await supabase.from("subject_exams").select("*").eq("subject_id", subjectId).order("created_at", { ascending: false });
     if (error) throw error; return data ?? [];
@@ -87,7 +89,7 @@ function ExamBuilder({ subjectId, subject }: { subjectId: string; subject: strin
     const nextId = id ?? crypto.randomUUID();
     setId(nextId);
     try {
-      const { error } = await supabase.from("subject_exams").upsert({ id: nextId, subject_id: subjectId, title, source_text: source, questions: questions as unknown as Json, status, created_by: session?.user.id ?? null, published_at: status === "published" ? new Date().toISOString() : null });
+      const { error } = await supabase.from("subject_exams").upsert({ id: nextId, subject_id: subjectId, title, source_text: source, questions: questions as unknown as NonNullable<Json>, status, created_by: session?.user.id ?? null, published_at: status === "published" ? new Date().toISOString() : null });
       if (error) throw error;
       await cache.invalidateQueries({ queryKey: ["admin-exams", subjectId] });
       await cache.invalidateQueries({ queryKey: ["published-exams", subjectId] });

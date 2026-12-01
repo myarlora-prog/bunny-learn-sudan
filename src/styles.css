@@ -303,3 +303,8 @@
 .lesson-rich th, .lesson-rich td { border: 1px solid var(--border); padding: .4rem .5rem; text-align: right; }
 .lesson-rich th { background: var(--primary-soft); }
 .lesson-rich h4 { font-size: 1rem; margin-block: .6rem .3rem; }
+
+.startup-splash-logo { animation: startup-logo-arrive .9s cubic-bezier(.2,.8,.2,1) both, startup-logo-float 1.4s .9s ease-in-out both; }
+@keyframes startup-logo-arrive { from { opacity: 0; transform: translateY(14px) scale(.88); } 65% { opacity: 1; transform: translateY(-3px) scale(1.025); } to { opacity: 1; transform: none; } }
+@keyframes startup-logo-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) { .startup-splash-logo { animation: startup-logo-arrive .01ms both; } }

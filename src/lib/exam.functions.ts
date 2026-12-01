@@ -15,7 +15,9 @@ export const generateSubjectExam = createServerFn({ method: "POST" })
       count: Math.min(Math.max(Number(input.count) || 10, 5), 15),
     };
   })
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("is_admin");
+    if (!isAdmin) throw new Error("Forbidden");
     const result = await aiComplete({
       json: true,
       messages: [

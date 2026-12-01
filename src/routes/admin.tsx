@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Share2,
   ListChecks,
+  ShieldCheck,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell";
 import { useRequireAdmin } from "@/lib/guards";
@@ -31,6 +32,7 @@ import { AdminSocialSettings } from "@/components/social-links";
 import { AdminExamManager } from "@/components/admin-exam-manager";
 import { AdminReferralShare } from "@/components/admin-referral-share";
 import { AdminTour } from "@/components/admin-tour";
+import { OwnerSecurityGate, OwnerSecuritySettings } from "@/components/owner-security";
 import {
   AdminAnnouncements,
   AdminCurriculum,
@@ -87,6 +89,7 @@ type SectionId =
   | "social"
   | "referralShare"
   | "tour"
+  | "security"
   | "settings";
 
 const SECTIONS: { id: SectionId; label: string; desc: string; Icon: typeof BookOpen }[] = [
@@ -109,6 +112,7 @@ const SECTIONS: { id: SectionId; label: string; desc: string; Icon: typeof BookO
   { id: "social", label: "إعدادات تابعنا", desc: "روابط Instagram وTikTok وFacebook", Icon: Share2 },
   { id: "referralShare", label: "إعدادات دعوة الأصدقاء", desc: "تعديل نص الدعوة ورابط التطبيق", Icon: Gift },
   { id: "tour", label: "إدارة الجولة التعريفية", desc: "نصوص الخطوات وترتيبها وتفعيلها", Icon: ListChecks },
+  { id: "security", label: "حماية لوحة المالك", desc: "كلمة المرور الرئيسية وكلمة الاستعادة وقفل اللوحة", Icon: ShieldCheck },
   { id: "settings", label: "الإعدادات", desc: "الطاقة، رابط واتساب، الإحالات", Icon: Settings2 },
 ];
 
@@ -134,10 +138,11 @@ function SectionBody({ id, onExit }: { id: SectionId; onExit: () => void }) {
   if (id === "social") return <AdminSocialSettings />;
   if (id === "referralShare") return <AdminReferralShare />;
   if (id === "tour") return <AdminTour />;
+  if (id === "security") return <OwnerSecuritySettings />;
   return <AdminSettings keys={SETTING_KEYS} />;
 }
 
-function AdminPage() {
+function AdminPageContent() {
   const { isAdmin, hydrated } = useRequireAdmin();
   const [section, setSection] = useState<SectionId | null>(null);
 
@@ -201,4 +206,8 @@ function AdminPage() {
       </Link>
     </div>
   );
+}
+
+function AdminPage() {
+  return <OwnerSecurityGate><AdminPageContent /></OwnerSecurityGate>;
 }

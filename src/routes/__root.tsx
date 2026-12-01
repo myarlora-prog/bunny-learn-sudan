@@ -15,6 +15,7 @@ import { AppStateProvider } from "../lib/app-state";
 import { Toaster } from "@/components/ui/sonner";
 import { NotificationCenter } from "@/components/notification-center";
 import { StudentTour } from "@/components/student-tour";
+import { StartupSplash } from "@/components/startup-splash";
 
 function NotFoundComponent() {
   return (
@@ -132,6 +133,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppStateProvider>
+        <StartupSplash />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <NotificationCenter />

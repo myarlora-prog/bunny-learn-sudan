@@ -156,7 +156,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       supabase.from("user_stats").select("*").eq("user_id", uid).maybeSingle(),
       supabase.from("lesson_progress").select("lesson_id").eq("user_id", uid),
       supabase.from("user_settings").select("*").eq("user_id", uid).maybeSingle(),
-      supabase.rpc("is_admin"),
+      supabase.rpc("has_owner_role"),
       supabase.rpc("energy_state"),
       supabase
         .from("subscriptions")

@@ -38,6 +38,7 @@ function Formatter({ subjectId, subject }: { subjectId: string; subject: string 
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [results, setResults] = useState<Result[]>([]);
+  const [editing, setEditing] = useState<number | null>(null);
   const lessons = useQuery({ queryKey: ["format-lessons", subjectId], queryFn: () => loadSubjectLessons(subjectId, false) });
   const units = [...new Map((lessons.data ?? []).map((l) => [l.unitId, l.unitTitle])).entries()];
 
@@ -138,8 +139,9 @@ function Formatter({ subjectId, subject }: { subjectId: string; subject: string 
       {r.status === "failed" && <p className="text-xs text-destructive">{r.error}. لم يتغير المحتوى الأصلي.</p>}
       {r.status === "saved" && <Button size="sm" variant="outline" onClick={() => void undo(i)}><RotateCcw />التراجع واسترجاع الأصل</Button>}
       {r.html && r.status !== "failed" && <details><summary className="cursor-pointer text-xs text-muted-foreground">{kind === "summary" ? "الملخص الأصلي" : "الشرح الأصلي"}</summary><div className="lesson-rich text-sm opacity-80" dangerouslySetInnerHTML={{ __html: explanationHtml(src(r.lesson)) }} /></details>}
-      {r.html && r.status !== "failed" && <div className="lesson-rich rounded-xl bg-card p-3" dir="rtl" dangerouslySetInnerHTML={{ __html: r.html }} />}
-      {r.status === "ready" && <div className="flex gap-2">
+      {r.html && r.status !== "failed" && editing === i ? <textarea aria-label={`تعديل النتيجة ${i + 1}`} value={r.html} onChange={(event) => setResults((old) => old.map((item, index) => index === i ? { ...item, html: event.target.value } : item))} className="min-h-72 rounded-xl border border-border bg-card p-3 text-sm leading-loose" dir="rtl" /> : r.html && r.status !== "failed" && <div className="lesson-rich rounded-xl bg-card p-3" dir="rtl" dangerouslySetInnerHTML={{ __html: r.html }} />}
+      {r.status === "ready" && <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => setEditing(editing === i ? null : i)}>{editing === i ? "عرض المعاينة" : "تعديل يدويًا"}</Button>
         <Button size="sm" onClick={() => void approve(i)}><Check />اعتماد</Button>
         <Button size="sm" variant="outline" onClick={() => setResults((o) => o.map((x, j) => j === i ? { ...x, status: "rejected" } : x))}><X />رفض</Button>
       </div>}

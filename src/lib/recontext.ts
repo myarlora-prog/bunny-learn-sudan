@@ -21,6 +21,7 @@ export type RecontextDraft = {
   content: unknown;
   published_at: string | null;
   created_at: string;
+  source_text?: string;
 };
 
 const record = (value: unknown): Record<string, unknown> =>
@@ -66,6 +67,28 @@ export function selectSourceDraft(
       const distance = Math.abs(aTime - unitTime) - Math.abs(bTime - unitTime);
       return distance || bTime - aTime;
     })[0] ?? null;
+}
+
+/** Use only source text captured from the original import, never generated explanations or summaries. */
+export function extractRecontextSource(draft: RecontextDraft, unitTitle: string, lessonTitle: string): string {
+  const units = record(draft.content)["units"];
+  if (Array.isArray(units)) {
+    const unitKey = normalizeRecontextText(unitTitle);
+    const lessonKey = normalizeRecontextText(lessonTitle);
+    for (const unitValue of units) {
+      const unit = record(unitValue);
+      if (normalizeRecontextText(unit["title"]) !== unitKey) continue;
+      const lessons = unit["lessons"];
+      if (!Array.isArray(lessons)) continue;
+      for (const lessonValue of lessons) {
+        const lesson = record(lessonValue);
+        if (normalizeRecontextText(lesson["title"]) === lessonKey && text(lesson["source_text"])) {
+          return text(lesson["source_text"]);
+        }
+      }
+    }
+  }
+  return text(draft.source_text);
 }
 
 export function sanitizeRecontextContent(value: unknown): RecontextContent {

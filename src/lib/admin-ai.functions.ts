@@ -100,11 +100,9 @@ async function bookAi(messages: { role: "system" | "user"; content: string }[], 
   return result.content;
 }
 
-async function assertOwner(context: { supabase: { from: (table: "user_roles") => unknown }; userId: string }) {
-  const { supabase, userId } = context;
-  const query = supabase.from("user_roles") as ReturnType<typeof import("@/integrations/supabase/client")["supabase"]["from"]>;
-  const { data: role } = await query.select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
-  if (!role) throw new Error("Forbidden");
+async function assertOwner(context: { supabase: { rpc: (fn: "is_admin") => PromiseLike<{ data: unknown }> } }) {
+  const { data: isAdmin } = await context.supabase.rpc("is_admin");
+  if (isAdmin !== true) throw new Error("Forbidden");
 }
 
 export function validateLegacyBookContent(units: DraftUnit[]) {
@@ -143,14 +141,7 @@ export const processBook = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { data: role } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .eq("role", "admin")
-      .maybeSingle();
-    if (!role) throw new Error("Forbidden");
+    await assertOwner(context);
 
     const system = [
       "أنت محلل مناهج دراسية سوداني. مصدرك الوحيد هو نص الكتاب المدرسي المرفق.",
