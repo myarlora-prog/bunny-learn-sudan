@@ -36,7 +36,6 @@ export function AdminExamManager() {
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<Filter>("draft");
-  const [subjectFilter, setSubjectFilter] = useState("");
   const exams = useQuery({
     queryKey: ["admin", "exam-manager"],
     enabled: isAdmin,
@@ -98,24 +97,11 @@ export function AdminExamManager() {
     await refresh();
     toast.success("حُذف الاختبار المحدد فقط");
   };
-  const removeSubjectUnitExams = async () => {
-    const subject = all.find((exam) => exam.subject_id === subjectFilter);
-    if (!subject || !window.confirm(`هل أنت متأكد من حذف جميع اختبارات الوحدات التابعة لمادة «${subject.subjectName}»؟ لن تُحذف المادة أو الوحدات أو الدروس أو نتائج الطلاب.`)) return;
-    setBusy(true);
-    const { data, error } = await supabase.rpc("admin_delete_unit_exams", { _subject_id: subjectFilter });
-    setBusy(false);
-    if (error) { toast.error("تعذّر حذف اختبارات الوحدات؛ لم يُحذف المنهج"); return; }
-    setSelected(null);
-    await refresh();
-    const deleted = typeof data === "object" && data !== null && !Array.isArray(data) && "deleted" in data ? Number(data["deleted"]) : 0;
-    toast.success(`حُذفت ${deleted} من اختبارات وحدات هذه المادة فقط`);
-  };
 
   if (exams.isLoading) return <Loader2 className="mx-auto my-8 size-6 animate-spin text-primary" />;
   if (exams.isError) return <p className="text-sm text-destructive">تعذّر تحميل الاختبارات.</p>;
   const all = exams.data ?? [];
-  const subjects = [...new Map(all.map((exam) => [exam.subject_id, exam.subjectName])).entries()];
-  const visible = all.filter((exam) => (filter === "all" || exam.status === filter) && (!subjectFilter || exam.subject_id === subjectFilter));
+  const visible = all.filter((exam) => filter === "all" || exam.status === filter);
   const filters: { id: Filter; label: string; count: number }[] = [
     { id: "draft", label: "المسودات", count: all.filter((exam) => exam.status === "draft").length },
     { id: "published", label: "المنشورة", count: all.filter((exam) => exam.status === "published").length },
@@ -127,11 +113,6 @@ export function AdminExamManager() {
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="تصفية الاختبارات">
         {filters.map((item) => <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => { setFilter(item.id); setSelected(null); }} className={cn("rounded-2xl border px-2 py-2.5 text-xs font-bold", filter === item.id ? "border-primary bg-primary-soft text-primary" : "border-border bg-card")}>{item.label} ({item.count})</button>)}
       </div>
-      <select aria-label="المادة في إدارة الاختبارات" value={subjectFilter} onChange={(event) => { setSubjectFilter(event.target.value); setSelected(null); }} className="rounded-2xl border border-border bg-card p-3 text-sm">
-        <option value="">جميع المواد</option>
-        {subjects.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select>
-      {subjectFilter && <Button type="button" variant="outline" disabled={busy} onClick={() => void removeSubjectUnitExams()}><Trash2 />حذف جميع اختبارات الوحدات لهذه المادة</Button>}
       {!visible.length && <Card className="text-center text-sm text-muted-foreground">لا توجد اختبارات في هذه القائمة.</Card>}
       {visible.map((exam) => (
         <Card key={exam.id} className="flex items-start gap-3">

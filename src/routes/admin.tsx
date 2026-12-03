@@ -18,7 +18,6 @@ import {
   Share2,
   ListChecks,
   ShieldCheck,
-  RefreshCw,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-shell";
 import { useRequireAdmin } from "@/lib/guards";
@@ -34,7 +33,6 @@ import { AdminExamManager } from "@/components/admin-exam-manager";
 import { AdminReferralShare } from "@/components/admin-referral-share";
 import { AdminTour } from "@/components/admin-tour";
 import { OwnerSecurityGate, OwnerSecuritySettings } from "@/components/owner-security";
-import { AdminRecontext } from "@/components/admin-recontext";
 import {
   AdminAnnouncements,
   AdminCurriculum,
@@ -77,7 +75,6 @@ type SectionId =
   | "exams"
   | "examManager"
   | "format"
-  | "recontext"
   | "aikeys"
   | "curriculum"
   | "upload"
@@ -99,7 +96,6 @@ const SECTIONS: { id: SectionId; label: string; desc: string; Icon: typeof BookO
   { id: "explanations", label: "تعديل شرح الدروس", desc: "تحرير شرح الدروس الموجودة وحفظ النسخ السابقة", Icon: BookOpen },
   { id: "summaries", label: "تنسيق نقاط الملخص", desc: "تنسيق كل نقطة من ملخص الدرس أو الوحدة أو المادة", Icon: BookOpen },
   { id: "format", label: "تنسيق الشروحات بالذكاء الاصطناعي", desc: "درس أو وحدة أو مادة كاملة مع المراجعة قبل الاعتماد", Icon: Sparkles },
-  { id: "recontext", label: "إعادة سياق المواد", desc: "إعادة صياغة من نص الكتاب الأصلي مع المعاينة والاعتماد", Icon: RefreshCw },
   { id: "aikeys", label: "إدارة مفاتيح AI", desc: "إضافة واختبار وترتيب مفاتيح الذكاء الاصطناعي", Icon: Settings2 },
   { id: "exams", label: "إضافة اختبار للمادة", desc: "إنشاء ومراجعة وحفظ ونشر الاختبارات", Icon: FileCheck2 },
   { id: "examManager", label: "إدارة الاختبارات", desc: "عرض وتعديل وحذف اختبارات المواد والوحدات", Icon: ListChecks },
@@ -120,13 +116,12 @@ const SECTIONS: { id: SectionId; label: string; desc: string; Icon: typeof BookO
   { id: "settings", label: "الإعدادات", desc: "الطاقة، رابط واتساب، الإحالات", Icon: Settings2 },
 ];
 
-const HIERARCHICAL_SECTIONS = new Set<SectionId>(["explanations", "summaries", "format", "recontext", "exams", "curriculum"]);
+const HIERARCHICAL_SECTIONS = new Set<SectionId>(["explanations", "summaries", "format", "exams", "curriculum"]);
 
 function SectionBody({ id, onExit }: { id: SectionId; onExit: () => void }) {
   if (id === "explanations") return <AdminExplanationEditor onExit={onExit} />;
   if (id === "summaries") return <AdminSummaryEditor onExit={onExit} />;
   if (id === "format") return <AdminAiFormat onExit={onExit} />;
-  if (id === "recontext") return <AdminRecontext onExit={onExit} />;
   if (id === "aikeys") return <AdminAiKeys />;
   if (id === "exams") return <AdminSubjectExams onExit={onExit} />;
   if (id === "examManager") return <AdminExamManager />;

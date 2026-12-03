@@ -1,4 +1,4 @@
-import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/react-start";
 import { useSession } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -74,16 +74,16 @@ async function grantOwnerAccess(userId: string): Promise<void> {
   if (error) throw new Error("تعذر فتح جلسة المالك");
 }
 
-/** Requires the database owner role, configured protection, and the encrypted owner session. */
-export const requireOwnerAccess = createServerOnlyFn(async (context: OwnerContext): Promise<void> => {
+/** Requires both the database owner role and, once configured, the encrypted owner session. */
+export async function requireOwnerAccess(context: OwnerContext): Promise<void> {
   await assertOwnerRole(context);
   const row = await securityRow(context.userId);
-  if (!row) throw new Error("Owner security setup required");
+  if (!row) return;
   const session = await useSession<OwnerSession>(sessionConfig());
   if (session.data.userId !== context.userId || session.data.access !== "main") throw new Error("Owner unlock required");
   const { data } = await context.supabase.rpc("is_admin");
   if (data !== true) throw new Error("Owner unlock expired");
-});
+}
 
 function validPrimary(value: string): boolean {
   return value.length >= 10 && value.length <= 200 && !/^\s|\s$/.test(value);
@@ -96,10 +96,9 @@ function validRecovery(value: string): boolean {
 export const getOwnerSecurityState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: ownerRole } = await context.supabase.rpc("has_owner_role");
-    if (ownerRole !== true) return { configured: false, unlocked: false, recoveryMode: false, forbidden: true };
+    await assertOwnerRole(context);
     const row = await securityRow(context.userId);
-    if (!row) return { configured: false, unlocked: false, recoveryMode: false };
+    if (!row) return { configured: false, unlocked: true, recoveryMode: false };
     const session = await useSession<OwnerSession>(sessionConfig());
     const ownSession = session.data.userId === context.userId;
     if (ownSession && session.data.access === "recovery") return { configured: true, unlocked: false, recoveryMode: true };
