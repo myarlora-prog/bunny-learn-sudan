@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { KeyRound, Loader2, LockKeyhole, ShieldCheck } from "lucide-react";
@@ -23,6 +24,7 @@ function PasswordInput({ label, value, onChange, autoComplete = "current-passwor
 
 export function OwnerSecurityGate({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const getState = useServerFn(getOwnerSecurityState);
   const setup = useServerFn(setupOwnerSecurity);
   const unlock = useServerFn(unlockOwnerPanel);
@@ -33,6 +35,10 @@ export function OwnerSecurityGate({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<"main" | "recovery">("main");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (state.data && "forbidden" in state.data && state.data.forbidden) void navigate({ to: "/curriculum", replace: true });
+  }, [state.data, navigate]);
 
   const refresh = async () => {
     setPassword(""); setRecovery(""); setError("");

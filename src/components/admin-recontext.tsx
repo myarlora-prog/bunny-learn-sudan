@@ -88,10 +88,10 @@ function RecontextSubject({ subjectId }: { subjectId: string }) {
   const approve = async (index: number) => {
     const result = results[index];
     if (!result || result.status !== "ready") return;
-    const out = [...results]; patchAt(out, index, { status: "saving", error: "" });
+    setResults((old) => old.map((item, i) => i === index ? { ...item, status: "saving", error: "" } : item));
     try {
       await apply({ data: { lessonId: result.lesson.id, content: result.content, flashcards: result.flashcards, quiz: result.quiz } });
-      patchAt(out, index, { status: "saved" });
+      setResults((old) => old.map((item, i) => i === index ? { ...item, status: "saved", error: "" } : item));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["lesson", result.lesson.id] }),
         queryClient.invalidateQueries({ queryKey: ["recontext-subject", subjectId] }),
@@ -99,7 +99,7 @@ function RecontextSubject({ subjectId }: { subjectId: string }) {
       ]);
       toast.success(`اعتُمد «${result.lesson.title}» مع الاحتفاظ بنسخة احتياطية`);
     } catch (error) {
-      patchAt(out, index, { status: "ready", error: error instanceof Error ? error.message : "تعذر الحفظ" });
+      setResults((old) => old.map((item, i) => i === index ? { ...item, status: "ready", error: error instanceof Error ? error.message : "تعذر الحفظ" } : item));
     }
   };
 

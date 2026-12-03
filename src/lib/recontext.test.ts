@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   balanceQuizAnswers,
   draftIncludesLesson,
+  extractRecontextSource,
   mergeFlashcards,
   mergeQuiz,
   sanitizeFlashcards,
@@ -36,6 +37,21 @@ describe("recontext source selection", () => {
     expect(draftIncludesLesson(draftContent, "الوحدة الأولى", "الدرس الأول")).toBe(true);
     expect(draftIncludesLesson(draftContent, "الوحدة الثانية", "الدرس الأول")).toBe(false);
     expect(draftIncludesLesson(draftContent, "الوحدة الأولى", "درس آخر")).toBe(false);
+  });
+
+  it("uses original source text only, never generated lesson content", () => {
+    const draft = {
+      id: "source",
+      source_name: "كتاب",
+      source_text: "النص الأصلي الكامل من الكتاب",
+      published_at: null,
+      created_at: "2026-01-01T00:00:00Z",
+      content: { units: [{ title: "وحدة", lessons: [{ title: "درس", source_text: "نص الدرس الأصلي", explanation: "شرح مولد قديم", summary: "ملخص مولد قديم" }] }] },
+    };
+    expect(extractRecontextSource(draft, "وحدة", "درس")).toBe("نص الدرس الأصلي");
+    expect(extractRecontextSource({ ...draft, content: { units: [] } }, "وحدة", "درس")).toBe("النص الأصلي الكامل من الكتاب");
+    expect(extractRecontextSource({ ...draft, source_text: "" }, "وحدة", "درس")).toBe("نص الدرس الأصلي");
+    expect(extractRecontextSource({ ...draft, source_text: "", content: { units: [{ title: "وحدة", lessons: [{ title: "درس", explanation: "شرح مولد" }] }] } }, "وحدة", "درس")).toBe("");
   });
 
   it("chooses the publication nearest to the live unit creation", () => {

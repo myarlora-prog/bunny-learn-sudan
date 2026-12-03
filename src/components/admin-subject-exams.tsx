@@ -119,7 +119,7 @@ function ExamBuilder({ subjectId, subject }: { subjectId: string; subject: strin
           for (const q of r.questions) if (!qs.some((x) => x.q.trim() === q.q.trim())) qs.push(q);
         }
         if (!validExamQuestions(qs)) { warnings.push(`${unitTitle}: لم تُنشأ أسئلة صالحة`); continue; }
-        const { error } = await supabase.from("subject_exams").insert({ subject_id: subjectId, unit_id: unitId, title: `اختبار ${unitTitle}`, source_text: chunks.join("\n\n"), questions: qs as unknown as Json, status: "draft", created_by: session?.user.id ?? null });
+        const { error } = await supabase.from("subject_exams").insert({ subject_id: subjectId, unit_id: unitId, title: `اختبار ${unitTitle}`, source_text: chunks.join("\n\n"), questions: qs as unknown as NonNullable<Json>, status: "draft", created_by: session?.user.id ?? null });
         if (error) warnings.push(`${unitTitle}: تعذر الحفظ (${error.code === "23505" ? "يوجد اختبار مسبق" : error.message})`); else made++;
       }
       await cache.invalidateQueries({ queryKey: ["admin-exams", subjectId] });
