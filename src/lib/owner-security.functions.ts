@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { useSession } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -75,7 +75,7 @@ async function grantOwnerAccess(userId: string): Promise<void> {
 }
 
 /** Requires both the database owner role and, once configured, the encrypted owner session. */
-export async function requireOwnerAccess(context: OwnerContext): Promise<void> {
+export const requireOwnerAccess = createServerOnlyFn(async (context: OwnerContext): Promise<void> => {
   await assertOwnerRole(context);
   const row = await securityRow(context.userId);
   if (!row) return;
@@ -83,7 +83,7 @@ export async function requireOwnerAccess(context: OwnerContext): Promise<void> {
   if (session.data.userId !== context.userId || session.data.access !== "main") throw new Error("Owner unlock required");
   const { data } = await context.supabase.rpc("is_admin");
   if (data !== true) throw new Error("Owner unlock expired");
-}
+});
 
 function validPrimary(value: string): boolean {
   return value.length >= 10 && value.length <= 200 && !/^\s|\s$/.test(value);

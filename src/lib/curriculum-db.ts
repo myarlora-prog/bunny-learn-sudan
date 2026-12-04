@@ -233,7 +233,7 @@ export async function fetchLessonData(lessonId: string): Promise<{ lesson: UiLes
       if (error) throw error;
       if (!lesson?.units?.subjects) return null;
 
-      const [{ data: content }, { data: cards }, { data: quiz }] = await Promise.all([
+      const [contentResult, cardsResult, quizResult] = await Promise.all([
         supabase
           .from("lesson_content")
           .select("explanation,key_points,summary")
@@ -247,7 +247,14 @@ export async function fetchLessonData(lessonId: string): Promise<{ lesson: UiLes
           .order("sort_order"),
       ]);
 
-      const keyPoints = Array.isArray(content?.key_points) ? (content!.key_points as unknown as string[]) : [];
+      // A failed read is not empty curriculum. Throw before replacing the offline cache.
+      for (const result of [contentResult, cardsResult, quizResult]) {
+        if (result.error) throw result.error;
+      }
+      const content = contentResult.data;
+      const cards = cardsResult.data;
+      const quiz = quizResult.data;
+      const keyPoints = Array.isArray(content?.key_points) ? (content.key_points as unknown as string[]) : [];
       const explanationText = String(content?.explanation ?? "");
 
       return {

@@ -1,6 +1,15 @@
 # Nawabig scoped completion
 
+## Active request — build and missing lesson content repair
+- [x] Diagnose and minimally fix preview build errors without removing features.
+- [x] Audit existing lesson data, read queries, RLS and recent changes without data writes.
+- [x] Repair swallowed content-query errors and prevent failed reads replacing offline content; preserve owner protection and summary editor.
+- [x] Verify old explanation, summary, flashcards and quiz in three old lessons with the isolated test student, on desktop and mobile.
+- [x] Run tests and check automatic build and preview; save scoped repairs.
+- Published deployment remains unverified; no deployment requested. No curriculum data or permissions were changed, so no database backup/restore was needed.
+
 ## Current request — owner security, splash, grounded AI and exams
+Paused by the user: do not resume feature work without a new request.
 - [ ] Audit current owner authorization, curriculum/progress relations, existing AI tools and exam management.
 - [ ] Add account-bound owner password and recovery protection with hashed server-side verification, secure sessions and owner-only management.
 - [ ] Add a 2–3 second animated startup splash using the existing official logo, without delaying auth/data loading or repeating on internal navigation.

@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { playAppSound } from "@/lib/sound";
 import { LessonFlashcards } from "@/components/lesson-flashcards";
 import { shuffleQuizOptions } from "@/lib/shuffle-options";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/lesson/$lessonId")({
   validateSearch: z.object({ tab: z.enum(["explain", "summary", "cards", "quiz"]).optional() }),
@@ -24,6 +25,8 @@ export const Route = createFileRoute("/lesson/$lessonId")({
       { name: "description", content: "شرح مبسّط، ملخص ذكي، بطاقات مراجعة، واختبار مولّد بالذكاء الاصطناعي لكل درس." },
       { property: "og:title", content: "الدرس | نوابغ" },
       { property: "og:description", content: "اشرح، لخّص، راجع، واختبر نفسك في الدرس مع نوابغ." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LessonPage,
@@ -78,6 +81,20 @@ function LessonPage() {
       <Screen nav={false}>
         <PageHeader title="الدرس" back />
         <Loader2 className="mx-auto my-10 size-6 animate-spin text-primary" />
+      </Screen>
+    );
+  }
+
+  if (isDbId(lessonId) && live.isError && !data) {
+    return (
+      <Screen nav={false}>
+        <PageHeader title="الدرس" back />
+        <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
+          <p className="text-sm text-muted-foreground">تعذر تحميل محتوى الدرس. تحقق من الاتصال ثم أعد المحاولة.</p>
+          <Button variant="outline" disabled={live.isFetching} onClick={() => void live.refetch()}>
+            <RotateCcw className="size-4" /> إعادة المحاولة
+          </Button>
+        </div>
       </Screen>
     );
   }
