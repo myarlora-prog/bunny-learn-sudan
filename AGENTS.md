@@ -14,3 +14,5 @@
 - Subject exam authoring uses the existing subject_exams records and RLS; student exams read published rows instead of generating replacements at runtime.
 - Wrap shared owner-session authorization in createServerOnlyFn so session utilities cannot enter the browser bundle.
 - Lesson reads must propagate errors from every content query before returning data, preventing failed reads from overwriting the offline cache with empty content.
+
+- Lesson-content read access (can_access_lesson) checks has_owner_role, not the gate-dependent is_admin, because the student UI unlocks lessons for owners by role; owner writes stay behind is_admin.

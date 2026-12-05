@@ -141,6 +141,13 @@
       "when": 1796164140393,
       "tag": "0019_owner_security_and_recontext_apply",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796475415772,
+      "tag": "0020_owner_reads_lesson_content_without_gate",
+      "breakpoints": true
     }
   ]
 }
