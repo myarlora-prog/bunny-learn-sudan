@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callProvider, PROVIDERS } from "@/lib/gemini.server";
+import { requireOwnerAccess } from "@/lib/owner-security.functions";
 
-type Ctx = { supabase: { rpc: (fn: "is_admin") => PromiseLike<{ data: unknown }> } };
+type Ctx = { userId: string; supabase: { rpc: (fn: "has_owner_role" | "is_admin") => PromiseLike<{ data: unknown }> } };
 async function owner(context: Ctx) {
-  const { data } = await context.supabase.rpc("is_admin");
-  if (!data) throw new Error("Forbidden");
+  await requireOwnerAccess(context);
   return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
 }
 const mask = (k: string) => (k.length <= 8 ? "••••" : `${k.slice(0, 4)}••••••${k.slice(-4)}`);
