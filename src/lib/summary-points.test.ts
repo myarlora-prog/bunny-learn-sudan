@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromPoints, toPoints } from "./summary-points";
+import { fromPoints, summaryFormattingComplete, toPoints } from "./summary-points";
 
 describe("summary points", () => {
   it("exposes every key point plus the summary as separate editable points", () => {
@@ -17,5 +17,18 @@ describe("summary points", () => {
   });
   it("drops emptied points only", () => {
     expect(fromPoints(["<p>أ</p>", "<p></p>", "<p>ج</p>"], false).keyPoints).toEqual(["<p>أ</p>", "<p>ج</p>"]);
+  });
+  it.each([5, 10, 20])("accepts complete formatting for all %i points", (count) => {
+    const original = Array.from({ length: count }, (_, i) => `النقطة ${i + 1} تحتوي معلومة أصلية مهمة`);
+    const formatted = original.map((point) => `<p><strong>${point}</strong></p>`);
+    expect(summaryFormattingComplete(original, formatted)).toBe(true);
+    expect(fromPoints(formatted, true).keyPoints).toHaveLength(count - 1);
+  });
+  it("rejects a missing, shortened or expanded point without touching the original", () => {
+    const original = ["النقطة الأولى كاملة", "النقطة الثانية كاملة"];
+    expect(summaryFormattingComplete(original, ["<p>النقطة الأولى كاملة</p>"])).toBe(false);
+    expect(summaryFormattingComplete(original, ["<p>النقطة الأولى</p>", "<p>النقطة الثانية كاملة</p>"])).toBe(false);
+    expect(summaryFormattingComplete(original, ["<p>النقطة الأولى كاملة جدًا</p>", "<p>النقطة الثانية كاملة</p>"])).toBe(false);
+    expect(original).toEqual(["النقطة الأولى كاملة", "النقطة الثانية كاملة"]);
   });
 });

@@ -5,12 +5,14 @@ import StarterKit from "@tiptap/starter-kit";
 import { TextStyle, FontFamily, FontSize } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import TextAlign from "@tiptap/extension-text-align";
-import { Bold, Italic, Underline, AlignRight, AlignCenter, AlignLeft, AlignJustify, Save, Loader2, Plus, Trash2 } from "lucide-react";
+import { Bold, Italic, Underline, AlignRight, AlignCenter, AlignLeft, AlignJustify, Save, Loader2, Plus, Trash2, Sparkles, Copy, Check, X } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { loadSubjectLessons, type SubjectLesson } from "@/lib/subject-content";
 import { explanationHtml, sanitizeHtml } from "@/lib/sanitize-html";
-import { fromPoints, toPoints } from "@/lib/summary-points";
+import { fromPoints, summaryFormattingComplete, toPoints } from "@/lib/summary-points";
+import { formatLessonSummary } from "@/lib/format.functions";
 import { AdminContentPicker } from "@/components/admin-content-picker";
 import { Button } from "@/components/ui/button";
 
@@ -76,22 +78,73 @@ function Toolbar({ editor }: { editor: Editor | null }) {
 
 function LessonPoints({ lesson, subjectId, onFocus }: { lesson: SubjectLesson; subjectId: string; onFocus: (e: Editor) => void }) {
   const cache = useQueryClient();
+  const formatSummary = useServerFn(formatLessonSummary);
   const initial = toPoints(lesson.keyPoints, lesson.summary);
   const [ids, setIds] = useState(() => initial.points.map((_, i) => `p${i}`));
   const values = useRef<Record<string, string>>(Object.fromEntries(initial.points.map((p, i) => [`p${i}`, explanationHtml(p)])));
+  const formattedSource = useRef<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [formatting, setFormatting] = useState(false);
+  const [progress, setProgress] = useState("");
+  const [formatted, setFormatted] = useState<string[] | null>(null);
+
+  const persist = async (pts: string[]) => {
+    const { keyPoints, summary } = fromPoints(pts, initial.hasSummary);
+    const { error } = await supabase.rpc("admin_save_lesson_points", { _lesson_id: lesson.id, _key_points: keyPoints, _summary: summary });
+    if (error) throw error;
+    const { data, error: re } = await supabase.from("lesson_content").select("key_points,summary").eq("lesson_id", lesson.id).single();
+    if (re || JSON.stringify(data.key_points) !== JSON.stringify(keyPoints) || data.summary !== summary) throw new Error("لم يُتحقق من الحفظ");
+    await Promise.all([["lesson", lesson.id], ["format-lessons", subjectId]].map((queryKey) => cache.invalidateQueries({ queryKey })));
+    return keyPoints.length + (summary ? 1 : 0);
+  };
   const save = async () => {
     setSaving(true);
     try {
-      const pts = ids.map((id) => sanitizeHtml(values.current[id] ?? ""));
-      const { keyPoints, summary } = fromPoints(pts, initial.hasSummary);
-      const { error } = await supabase.rpc("admin_save_lesson_points", { _lesson_id: lesson.id, _key_points: keyPoints, _summary: summary });
-      if (error) throw error;
-      const { data, error: re } = await supabase.from("lesson_content").select("key_points,summary").eq("lesson_id", lesson.id).single();
-      if (re || JSON.stringify(data.key_points) !== JSON.stringify(keyPoints) || data.summary !== summary) throw new Error("لم يُتحقق من الحفظ");
-      await Promise.all([["lesson", lesson.id], ["format-lessons", subjectId]].map((queryKey) => cache.invalidateQueries({ queryKey })));
-      toast.success(`تم حفظ ${keyPoints.length + (summary ? 1 : 0)} نقطة في «${lesson.title}»`);
+      const count = await persist(ids.map((id) => sanitizeHtml(values.current[id] ?? "")));
+      toast.success(`تم حفظ ${count} نقطة في «${lesson.title}»`);
     } catch (e) { toast.error(`تعذر الحفظ: ${e instanceof Error ? e.message : ""}`); }
+    finally { setSaving(false); }
+  };
+  const formatAll = async () => {
+    const source = ids.map((id) => sanitizeHtml(values.current[id] ?? "")).filter((point) => point.trim());
+    if (!source.length) { toast.error("لا توجد نقاط لتنسيقها"); return; }
+    setFormatting(true); setFormatted(null); setProgress("");
+    try {
+      const output: string[] = [];
+      for (let i = 0; i < source.length; i++) {
+        setProgress(`جارٍ تنسيق النقطة ${i + 1} من ${source.length}`);
+        const res = await formatSummary({ data: { title: "", text: source[i]!, singlePoint: true } });
+        if (!res.ok) throw new Error(`النقطة ${i + 1}: ${res.error}`);
+        const html = sanitizeHtml(res.html);
+        if (!summaryFormattingComplete([source[i]!], [html])) throw new Error(`النقطة ${i + 1}: النتيجة لا تحافظ على المحتوى كاملًا؛ لم يتغير الأصل`);
+        output.push(html);
+      }
+      formattedSource.current = source;
+      setFormatted(output);
+      toast.success(`اكتمل تنسيق ${output.length} نقطة؛ الأصل لم يتغير`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "تعذر تنسيق الملخص"); }
+    finally { setFormatting(false); setProgress(""); }
+  };
+  const copyFormatted = async () => {
+    if (!formatted) return;
+    const text = formatted.map((html) => {
+      const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+      return doc.body.textContent?.trim() ?? "";
+    }).join("\n\n");
+    try { await navigator.clipboard.writeText(text); toast.success("نُسخ الملخص المنسق"); }
+    catch { toast.error("تعذر النسخ"); }
+  };
+  const approve = async () => {
+    if (!formatted || !summaryFormattingComplete(formattedSource.current, formatted)) { toast.error("المعاينة غير مكتملة؛ لم يتغير الأصل"); return; }
+    setSaving(true);
+    try {
+      const count = await persist(formatted);
+      const stamp = Date.now();
+      const nextIds = formatted.map((_, i) => `a${stamp}-${i}`);
+      values.current = Object.fromEntries(formatted.map((point, i) => [nextIds[i], point]));
+      setIds(nextIds); setFormatted(null);
+      toast.success(`تم اعتماد ${count} نقطة وحفظ الأصل في النسخ السابقة`);
+    } catch (e) { toast.error(`تعذر الاعتماد: ${e instanceof Error ? e.message : ""}`); }
     finally { setSaving(false); }
   };
   return <section className="flex flex-col gap-2 rounded-lg border border-border p-3" aria-label={`ملخص ${lesson.title}`}>
@@ -102,9 +155,23 @@ function LessonPoints({ lesson, subjectId, onFocus }: { lesson: SubjectLesson; s
       <Button variant="ghost" size="icon" aria-label={`حذف النقطة ${i + 1}`} onClick={() => { if (window.confirm("حذف هذه النقطة؟")) setIds((x) => x.filter((y) => y !== id)); }}><Trash2 /></Button>
     </div>)}
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={() => { const id = `n${Date.now()}`; values.current[id] = ""; setIds((x) => [...x, id]); }}><Plus />إضافة نقطة</Button>
-      <Button disabled={saving} onClick={() => void save()}>{saving ? <Loader2 className="animate-spin" /> : <Save />}حفظ ملخص الدرس</Button>
+      <Button variant="outline" disabled={saving || formatting} onClick={() => { const id = `n${Date.now()}`; values.current[id] = ""; setIds((x) => [...x, id]); }}><Plus />إضافة نقطة</Button>
+      <Button disabled={saving || formatting} onClick={() => void save()}>{saving && !formatting ? <Loader2 className="animate-spin" /> : <Save />}حفظ ملخص الدرس</Button>
+      <Button variant="outline" disabled={saving || formatting} onClick={() => void formatAll()}>{formatting ? <Loader2 className="animate-spin" /> : <Sparkles />}تنسيق الملخص بالذكاء الاصطناعي</Button>
     </div>
+    {progress && <p role="status" className="text-xs text-primary">{progress}</p>}
+    {formatted && <div className="flex flex-col gap-3 rounded-xl border border-primary bg-primary-soft p-3" aria-label={`معاينة الملخص المنسق ${lesson.title}`}>
+      <h5 className="text-sm font-bold">معاينة التنسيق — لم يتغير الملخص الأصلي</h5>
+      {formatted.map((point, i) => <div key={i} className="flex items-start gap-2">
+        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-lg bg-background text-xs font-bold text-primary">{i + 1}</span>
+        <div className="lesson-rich min-w-0 flex-1 rounded-md bg-card p-2 text-sm" dir="rtl" dangerouslySetInnerHTML={{ __html: point }} />
+      </div>)}
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => void copyFormatted()}><Copy />نسخ الملخص المنسق</Button>
+        <Button size="sm" disabled={saving} onClick={() => void approve()}>{saving ? <Loader2 className="animate-spin" /> : <Check />}اعتماد التنسيق</Button>
+        <Button size="sm" variant="outline" disabled={saving} onClick={() => setFormatted(null)}><X />إلغاء المعاينة</Button>
+      </div>
+    </div>}
   </section>;
 }
 
