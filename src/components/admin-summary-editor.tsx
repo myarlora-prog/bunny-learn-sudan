@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { loadSubjectLessons, type SubjectLesson } from "@/lib/subject-content";
 import { explanationHtml, sanitizeHtml } from "@/lib/sanitize-html";
 import { fromPoints, summaryFormattingComplete, toPoints } from "@/lib/summary-points";
+import { summaryText } from "@/lib/summary-format";
 import { formatLessonSummary } from "@/lib/format.functions";
 import { AdminContentPicker } from "@/components/admin-content-picker";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,8 @@ function LessonPoints({ lesson, subjectId, onFocus }: { lesson: SubjectLesson; s
   const [formatting, setFormatting] = useState(false);
   const [progress, setProgress] = useState("");
   const [formatted, setFormatted] = useState<string[] | null>(null);
+  const currentPoints = () => ids.map((id) => sanitizeHtml(values.current[id] ?? ""));
+  const invalidatePreview = () => { formattedSource.current = []; setFormatted(null); };
 
   const persist = async (pts: string[]) => {
     const { keyPoints, summary } = fromPoints(pts, initial.hasSummary);
@@ -98,6 +101,7 @@ function LessonPoints({ lesson, subjectId, onFocus }: { lesson: SubjectLesson; s
     return keyPoints.length + (summary ? 1 : 0);
   };
   const save = async () => {
+    invalidatePreview();
     setSaving(true);
     try {
       const count = await persist(ids.map((id) => sanitizeHtml(values.current[id] ?? "")));
@@ -106,17 +110,20 @@ function LessonPoints({ lesson, subjectId, onFocus }: { lesson: SubjectLesson; s
     finally { setSaving(false); }
   };
   const formatAll = async () => {
-    const source = ids.map((id) => sanitizeHtml(values.current[id] ?? "")).filter((point) => point.trim());
+    const source = currentPoints();
     if (!source.length) { toast.error("لا توجد نقاط لتنسيقها"); return; }
+    if (source.some((point) => !summaryText(point))) { toast.error("توجد نقطة فارغة؛ أكملها قبل التنسيق"); return; }
     setFormatting(true); setFormatted(null); setProgress("");
     try {
       const output: string[] = [];
       for (let i = 0; i < source.length; i++) {
         setProgress(`جارٍ تنسيق النقطة ${i + 1} من ${source.length}`);
-        const res = await formatSummary({ data: { title: "", text: source[i]!, singlePoint: true } });
+        const point = source[i];
+        if (point === undefined) throw new Error("تعذر قراءة النقطة");
+        const res = await formatSummary({ data: { title: "", text: point, singlePoint: true, part: i + 1, parts: source.length } });
         if (!res.ok) throw new Error(`النقطة ${i + 1}: ${res.error}`);
         const html = sanitizeHtml(res.html);
-        if (!summaryFormattingComplete([source[i]!], [html])) throw new Error(`النقطة ${i + 1}: النتيجة لا تحافظ على المحتوى كاملًا؛ لم يتغير الأصل`);
+        if (!summaryFormattingComplete([point], [html])) throw new Error(`النقطة ${i + 1}: النتيجة لا تحافظ على المحتوى كاملًا؛ لم يتغير الأصل. أعد المحاولة`);
         output.push(html);
       }
       formattedSource.current = source;
@@ -127,21 +134,23 @@ function LessonPoints({ lesson, subjectId, onFocus }: { lesson: SubjectLesson; s
   };
   const copyFormatted = async () => {
     if (!formatted) return;
-    const text = formatted.map((html) => {
-      const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
-      return doc.body.textContent?.trim() ?? "";
-    }).join("\n\n");
-    try { await navigator.clipboard.writeText(text); toast.success("نُسخ الملخص المنسق"); }
+    const text = formatted.map(summaryText).join("\n\n");
+    try {
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([formatted.join("\n")], { type: "text/html" }) })]);
+      } else await navigator.clipboard.writeText(text);
+      toast.success("نُسخ الملخص المنسق");
+    }
     catch { toast.error("تعذر النسخ"); }
   };
   const approve = async () => {
-    if (!formatted || !summaryFormattingComplete(formattedSource.current, formatted)) { toast.error("المعاينة غير مكتملة؛ لم يتغير الأصل"); return; }
+    if (!formatted || JSON.stringify(currentPoints()) !== JSON.stringify(formattedSource.current) || !summaryFormattingComplete(formattedSource.current, formatted)) { invalidatePreview(); toast.error("تغيّر الأصل أو المعاينة غير مكتملة؛ أعد التنسيق"); return; }
     setSaving(true);
     try {
       const count = await persist(formatted);
       const stamp = Date.now();
       const nextIds = formatted.map((_, i) => `a${stamp}-${i}`);
-      values.current = Object.fromEntries(formatted.map((point, i) => [nextIds[i], point]));
+      values.current = Object.fromEntries(formatted.map((point, i) => [nextIds[i] ?? `a${stamp}-${i}`, point]));
       setIds(nextIds); setFormatted(null);
       toast.success(`تم اعتماد ${count} نقطة وحفظ الأصل في النسخ السابقة`);
     } catch (e) { toast.error(`تعذر الاعتماد: ${e instanceof Error ? e.message : ""}`); }
@@ -151,11 +160,11 @@ function LessonPoints({ lesson, subjectId, onFocus }: { lesson: SubjectLesson; s
     <h4 className="text-sm font-bold">{lesson.title} <span className="text-xs text-muted-foreground">· {ids.length} نقطة</span></h4>
     {ids.map((id, i) => <div key={id} className="flex items-start gap-2">
       <span className="mt-2 flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-xs font-bold text-primary">{i + 1}</span>
-      <PointEditor initial={values.current[id] ?? ""} label={`النقطة ${i + 1}`} onFocus={onFocus} onChange={(v) => { values.current[id] = v; }} />
-      <Button variant="ghost" size="icon" aria-label={`حذف النقطة ${i + 1}`} onClick={() => { if (window.confirm("حذف هذه النقطة؟")) setIds((x) => x.filter((y) => y !== id)); }}><Trash2 /></Button>
+      <PointEditor initial={values.current[id] ?? ""} label={`النقطة ${i + 1}`} disabled={formatting || saving} onFocus={onFocus} onChange={(v) => { values.current[id] = v; invalidatePreview(); }} />
+      <Button variant="ghost" size="icon" disabled={formatting || saving} aria-label={`حذف النقطة ${i + 1}`} onClick={() => { if (window.confirm("حذف هذه النقطة؟")) { invalidatePreview(); setIds((x) => x.filter((y) => y !== id)); } }}><Trash2 /></Button>
     </div>)}
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" disabled={saving || formatting} onClick={() => { const id = `n${Date.now()}`; values.current[id] = ""; setIds((x) => [...x, id]); }}><Plus />إضافة نقطة</Button>
+      <Button variant="outline" disabled={saving || formatting} onClick={() => { invalidatePreview(); const id = `n${Date.now()}`; values.current[id] = ""; setIds((x) => [...x, id]); }}><Plus />إضافة نقطة</Button>
       <Button disabled={saving || formatting} onClick={() => void save()}>{saving && !formatting ? <Loader2 className="animate-spin" /> : <Save />}حفظ ملخص الدرس</Button>
       <Button variant="outline" disabled={saving || formatting} onClick={() => void formatAll()}>{formatting ? <Loader2 className="animate-spin" /> : <Sparkles />}تنسيق الملخص بالذكاء الاصطناعي</Button>
     </div>
@@ -175,7 +184,7 @@ function LessonPoints({ lesson, subjectId, onFocus }: { lesson: SubjectLesson; s
   </section>;
 }
 
-function PointEditor({ initial, label, onFocus, onChange }: { initial: string; label: string; onFocus: (e: Editor) => void; onChange: (v: string) => void }) {
+function PointEditor({ initial, label, disabled, onFocus, onChange }: { initial: string; label: string; disabled: boolean; onFocus: (e: Editor) => void; onChange: (v: string) => void }) {
   const editor = useEditor({
     immediatelyRender: false, content: initial,
     extensions: [StarterKit, TextStyle, FontFamily, FontSize, Color, TextAlign.configure({ types: ["heading", "paragraph"], defaultAlignment: "right" })],
@@ -183,6 +192,7 @@ function PointEditor({ initial, label, onFocus, onChange }: { initial: string; l
     onFocus: ({ editor: e }) => onFocus(e),
     onUpdate: ({ editor: e }) => onChange(e.getHTML()),
   });
+  useEffect(() => { editor?.setEditable(!disabled); }, [editor, disabled]);
   useEffect(() => () => editor?.destroy(), [editor]);
   return <div className="min-w-0 flex-1"><EditorContent editor={editor} /></div>;
 }

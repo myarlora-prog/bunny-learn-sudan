@@ -31,4 +31,16 @@ describe("summary points", () => {
     expect(summaryFormattingComplete(original, ["<p>النقطة الأولى كاملة جدًا</p>", "<p>النقطة الثانية كاملة</p>"])).toBe(false);
     expect(original).toEqual(["النقطة الأولى كاملة", "النقطة الثانية كاملة"]);
   });
+  it("rejects same-count substitution and title/body duplication", () => {
+    expect(summaryFormattingComplete(["العلم نور مفيد"], ["العلم العلم مفيد"])).toBe(false);
+    expect(summaryFormattingComplete(["العلم نور مفيد"], ["<h3>العلم</h3><p>العلم مفيد</p>"])).toBe(false);
+  });
+  it("rejects reordered points and words", () => {
+    expect(summaryFormattingComplete(["أ ب", "ج د"], ["ج د", "أ ب"])).toBe(false);
+    expect(summaryFormattingComplete(["أ ب"], ["ب أ"])).toBe(false);
+  });
+  it("retains punctuation, diacritics, numbers and encoded characters", () => {
+    expect(summaryFormattingComplete(["قُوّة: ٢ & 3."], ["<h3>قُوّة:</h3><p><em>٢ &amp; 3.</em></p>"])).toBe(true);
+    expect(summaryFormattingComplete(["قُوّة: ٢ & 3."], ["قوة: ٢ &amp; 3."])).toBe(false);
+  });
 });

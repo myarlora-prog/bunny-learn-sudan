@@ -2,11 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { aiComplete } from "@/lib/gemini.server";
 import { requireOwnerAccess } from "@/lib/owner-security.functions";
+import { renderSummaryPlan, summaryText } from "@/lib/summary-format";
 
 type In = { title: string; text: string; part?: number; parts?: number; singlePoint?: boolean };
 const validate = (input: In) => {
   if (!input || typeof input.text !== "string" || input.text.trim().length < 2) throw new Error("لا يوجد محتوى لتنسيقه");
-  return { title: String(input.title ?? "").slice(0, 200), text: input.text.slice(0, 12000), part: Number(input.part) || 1, parts: Number(input.parts) || 1, singlePoint: input.singlePoint === true };
+  if (input.text.length > 200000) throw new Error("النص طويل جداً؛ قسّمه دون حذف أي محتوى");
+  return { title: String(input.title ?? "").slice(0, 200), text: input.text, part: Number(input.part) || 1, parts: Number(input.parts) || 1, singlePoint: input.singlePoint === true };
 };
 const EXPLAIN = [
   "أنت منسق كتب مدرسية عربية. مهمتك تنسيق النص المرفق فقط، وليس تأليفه أو تلخيصه.",
@@ -15,11 +17,10 @@ const EXPLAIN = [
   '<div class="lesson-def"> للتعريفات، <div class="lesson-law"> للقوانين، <div class="lesson-example"> للأمثلة. الإيموجي باعتدال شديد بجانب العناوين فقط.',
 ].join("\n");
 const SUMMARY = [
-  "أنت منسق ملخصات دراسية عربية. مهمتك تنسيق الملخص المرفق بصريًا فقط.",
-  "قواعد صارمة: نسّق جميع النقاط والفقرات من البداية إلى النهاية بنفس الترتيب. لا تضف ولا تحذف ولا تدمج أي نقطة ولا تغيّر أي معلومة؛ حافظ على الكلمات الأصلية.",
-  "إذا كان المدخل نقطة واحدة فأعد تلك النقطة مرة واحدة فقط، دون عنوان للدرس ودون تكرار كلماتها في عنوان ومتن.",
-  "أعد HTML فقط دون ``` ودون وسوم html/body، واستخدم: <h3> <h4> <p> <ul> <ol> <li> <strong> <mark> <table> <thead> <tbody> <tr> <th> <td>،",
-  '<div class="lesson-def"> للتعريفات، <div class="lesson-law"> للقوانين. لا تستخدم style، ولا إيموجي إلا واحدًا بجانب عنوان رئيسي.',
+  "أنت منسق ملخصات عربية. أعد JSON فقط: {\"segments\":[{\"text\":\"مقطع حرفي من الأصل\",\"kind\":\"paragraph\",\"bold\":true,\"italic\":false,\"underline\":false,\"color\":\"primary\",\"size\":\"normal\"}]}.",
+  "قسّم النص إلى مقاطع متتابعة عند حدود الكلمات. جمع text بالمسافات يجب أن يساوي النص الأصلي حرفياً، بالترتيب وبكل علامات الترقيم والتشكيل والأرقام. ممنوع إعادة صياغة أو إضافة أو حذف أو تكرار أي كلمة.",
+  "العنوان جزء من الأصل يُنقل إلى مقطع مستقل ولا يعاد في المتن. لا تضف عنوان الدرس. لا تدمج النقاط.",
+  "نوّع فعلياً حسب المعنى ورقم النقطة: kind = heading أو subheading أو paragraph؛ color = primary أو success أو warning أو foreground؛ size = small أو normal أو large أو title. استخدم العريض والمائل والتسطير موضعياً، ولا تجعل جميع النقاط بنفس القالب. لا تكتب HTML.",
 ].join("\n");
 
 async function run(system: string, label: string, d: ReturnType<typeof validate>) {
@@ -47,5 +48,11 @@ export const formatLessonSummary = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth]).inputValidator(validate)
   .handler(async ({ data, context }) => {
     await requireOwnerAccess(context);
-    return run(SUMMARY, "الملخص الأصلي", data);
+    const result = await aiComplete({ messages: [
+      { role: "system", content: SUMMARY },
+      { role: "user", content: `النقطة/الجزء ${data.part} من ${data.parts}. نوّع التنسيق عن النقاط المجاورة.\nالنص الأصلي:\n${summaryText(data.text)}` },
+    ] });
+    if (!result.ok) return { ok: false as const, html: "", error: result.error ?? "تعذر التنسيق" };
+    try { return { ok: true as const, html: renderSummaryPlan(data.text, result.content), error: "" }; }
+    catch (e) { return { ok: false as const, html: "", error: e instanceof Error ? e.message : "نتيجة غير مطابقة؛ أعد المحاولة" }; }
   });

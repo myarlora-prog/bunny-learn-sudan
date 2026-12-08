@@ -8,6 +8,7 @@ import { formatLessonExplanation, formatLessonSummary } from "@/lib/format.funct
 import { loadSubjectLessons, type SubjectLesson } from "@/lib/subject-content";
 import { explanationHtml, looksLikeHtml, sanitizeHtml } from "@/lib/sanitize-html";
 import { groupBlocks, partComplete, wordCount } from "@/lib/format-chunks";
+import { summaryFormattingComplete } from "@/lib/summary-points";
 import { AdminContentPicker } from "@/components/admin-content-picker";
 import { Button } from "@/components/ui/button";
 
@@ -53,7 +54,7 @@ function Formatter({ subjectId, subject }: { subjectId: string; subject: string 
         try {
           const res = await (kind === "summary" ? formatSummary : formatExplain)({ data: { title: r.lesson.title, text: part.src, part: k + 1, parts: parts.length } });
           const html = res.ok ? sanitizeHtml(res.html) : "";
-          if (html && partComplete(part.src, html, minRatio)) { part.html = html; part.error = ""; }
+          if (html && (kind === "summary" ? summaryFormattingComplete([part.src], [html]) : partComplete(part.src, html, minRatio))) { part.html = html; part.error = ""; }
           else part.error = res.ok ? `النتيجة ناقصة (احتفظت بـ ${Math.round(words(html) / Math.max(1, words(part.src)) * 100)}٪ من الكلمات أو حذفت نقاطًا)` : res.error;
         } catch (e) { part.error = e instanceof Error ? e.message : "خطأ في الاتصال"; }
       }
@@ -95,6 +96,7 @@ function Formatter({ subjectId, subject }: { subjectId: string; subject: string 
   };
   const approve = async (i: number) => {
     const r = results[i]; if (!r || r.status !== "ready" || r.parts.some((p) => !p.html)) return;
+    if (kind === "summary" && !summaryFormattingComplete([r.original], [r.html])) { toast.error("التنسيق غيّر كلمات الأصل؛ لم يُحفظ شيء"); return; }
     try { await save(r.lesson.id, r.html); setResults((old) => old.map((x, j) => j === i ? { ...x, status: "saved" } : x)); }
     catch (e) { toast.error(`تعذر الحفظ: ${e instanceof Error ? e.message : ""}`); }
   };
