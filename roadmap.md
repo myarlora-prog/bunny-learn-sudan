@@ -1,23 +1,32 @@
 # Nawabig scoped completion
 
-## Active request — build and missing lesson content repair
-- [x] Diagnose and minimally fix preview build errors without removing features.
-- [x] Audit existing lesson data, read queries, RLS and recent changes without data writes.
-- [x] Repair swallowed content-query errors and prevent failed reads replacing offline content; preserve owner protection and summary editor.
-- [x] Verify old explanation, summary, flashcards and quiz in three old lessons with the isolated test student, on desktop and mobile.
-- [x] Run tests and check automatic build and preview; save scoped repairs.
-- Published deployment remains unverified; no deployment requested. No curriculum data or permissions were changed, so no database backup/restore was needed.
+## Current request — three verified repair stages
 
-## Current request — supplied splash images and complete AI summary formatting
-- [ ] Replace only the startup artwork with the supplied light/dark images; keep the 2.3-second timing and existing auth navigation.
-- [ ] Add owner AI formatting for every summary point with loss checks, preview, copy, explicit approval and original revision retention.
-- [ ] Test 5-, 10- and 20-point completeness, splash light/dark, preview/copy/approval and mobile rendering.
-- [ ] Run focused tests, typecheck/build and save the scoped changes.
-- Paused owner-security, recontext and exam feature work remains paused; no student permissions or other curriculum content are in scope.
+### Stage 1 — owner AI summary formatting
+- [ ] Inspect the existing Gemini prompt and preserve the working splash, owner gate, preview, copy, cancel and approval flow.
+- [ ] Prevent title/body duplication while preserving every original word, point count and order; reject mismatches and allow retry.
+- [ ] Produce genuinely varied safe formatting (headings, sizes, colors, bold, italic and underline) without identical point templates.
+- [ ] Test 5-, 10- and 20-point safe fixtures, including preview/copy/cancel/approval/save/reopen and unchanged originals before approval.
 
-## Previously completed — do not repeat
-- Owner smart breadcrumb: `2f402cf`, `ba300db`.
-- Legacy book-upload restoration: `b7cf5fb`.
-- Owner-managed onboarding tour and mobile student flow: `cdf624a`, `c102895`, `1a2f2d1`.
-- Official logo, referral wording, and welcome-screen logo clarity fixes completed afterward.
-- Summary-point editor tested on «الزراعة» and original content restored; temporary backup table emptied and deprecated.
+### Stage 2 — existing authentication repair
+- [x] Confirm email/password authentication is enabled on the existing backend; keep Google and email confirmation unchanged.
+- [ ] Audit and minimally repair email sign-in, sign-up with password confirmation, session restoration and clear errors.
+- [ ] Test existing-account sign-in, real new-account sign-up, duplicate handling, session restoration and Google without using Owner as a student.
+
+### Stage 3 — curriculum extraction without lesson merging
+- [ ] Trace PDF, text-file and direct-text heading/boundary parsing and all reprocessing paths.
+- [ ] Fix root causes of merging or dropping short/similar lessons while preserving names, order, pages and full explanations.
+- [ ] Test safe PDF and direct-text fixtures with exact lesson counts and no merging; never process real curriculum for testing.
+
+### Final verification and preservation
+- [ ] Run focused tests, TypeScript and Build; inspect browser/runtime results.
+- [ ] Re-read saved safe test content and clean up only temporary test records.
+- [ ] Report PASS, FAIL and NOT TESTED separately, including any blocker and the exact stopping point.
+- [ ] Commit only scoped source/test changes after verification.
+
+## Previously completed — preserve, do not repeat
+- Startup light/dark supplied artwork, 2.3-second duration and existing `/auth` transition.
+- Owner AI summary editor, existing-key Gemini access, owner authorization and nine prior summary-integrity tests.
+- Owner smart breadcrumb, legacy book-upload flow, owner-managed onboarding tour, official logo and referral wording.
+- Lesson-content error propagation and owner lesson reads; student navigation and permissions remain unchanged.
+- Existing data baseline observed before edits: 6 auth users/profiles, 725 lessons/content rows, 141 units, 133 curriculum drafts and 4 AI keys.
